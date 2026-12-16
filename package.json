@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "PeriHub and the PeriLab solver as a desktop app",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -11,6 +12,7 @@
   },
   "devDependencies": {
     "electron": "45.8.0",
+    "electron-builder": "26.18.0",
     "playwright-core": "1.66.0"
   }
 }

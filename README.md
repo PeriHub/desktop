@@ -22,3 +22,9 @@ Both need a `parts/` folder (copies or links), which the installer will bring al
 | `parts/solver`  | PeriLab's release for this system (`bin/`, `share/`)                 |
 | `parts/python`  | Python 3.11 with PeriHub's `requirements.txt` and `python-multipart` |
 | `parts/server`  | `server/` of this repo                                               |
+
+The installer is built by GitHub ([installer.yml](.github/workflows/installer.yml)) from the versions in `versions.json`.
+
+## License
+
+Sustainable Use License, as PeriHub: see [LICENSE.md](LICENSE.md).

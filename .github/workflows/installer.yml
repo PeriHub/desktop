@@ -1,0 +1,88 @@
+# Builds the Windows installer from the versions in versions.json, installs it and runs the end-to-end check with it.
+name: Installer
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - id: versions
+        run: for key in perihub perilab perilabBuild; do echo "$key=$(jq -r .$key versions.json)" >> "$GITHUB_OUTPUT"; done
+      - uses: actions/checkout@v7
+        with:
+          repository: PeriHub/PeriHub
+          ref: ${{ steps.versions.outputs.perihub }}
+          path: sources/perihub
+      - uses: actions/checkout@v7
+        with:
+          repository: PeriHub/PeriLab.jl
+          ref: ${{ steps.versions.outputs.perilab }}
+          path: sources/perilab
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: PeriHub with its web interface
+        run: |
+          (cd sources/perihub && npm ci && npm run build)
+          mkdir -p parts/perihub parts/perilab
+          cp -r sources/perihub/backend/{app,alembic,alembic.ini} sources/perihub/dist sources/perihub/LICENSE*.md parts/perihub/
+          rm -rf parts/perihub/app/tests
+          cp -r sources/perilab/{app,Project.toml,LICENSE.md,LICENSES} parts/perilab/
+      - name: Python
+        run: |
+          uv python install 3.11 --install-dir python-download --no-bin
+          cp -r python-download/cpython-3.11.*/ parts/python
+          rm parts/python/Lib/EXTERNALLY-MANAGED # own models install their packages with pip
+          uv pip install --python parts/python/python.exe -r sources/perihub/backend/requirements.txt python-multipart
+      - name: Solver
+        # ponytail: a test build's artifact, gone on 2026-12-30; use PeriLab's release download once 3.1.1 is out
+        run: gh run download ${{ steps.versions.outputs.perilabBuild }} --repo PeriHub/PeriLab.jl --name PeriLab-windows --dir parts/solver
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Installer
+        run: |
+          npm ci
+          npx electron-builder --win --publish never
+          du -sm parts/* dist/*.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PeriHub-Setup
+          path: dist/PeriHub-Setup-*.exe
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install without questions
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force parts, sources, python-download
+          $time = Measure-Command { Start-Process (Get-ChildItem dist/PeriHub-Setup-*.exe).FullName /S -Wait }
+          "installed in $([int]$time.TotalSeconds) s"
+          $app = (Get-ChildItem "$env:LOCALAPPDATA/Programs/*/PeriHub.exe").FullName
+          if (-not $app) { throw "PeriHub.exe is not installed" }
+          "APP=$app" >> $env:GITHUB_ENV
+      - name: Use the installed app
+        run: node test/app.js "$APP"
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          $folder = Split-Path $env:APP
+          Start-Process "$folder/Uninstall PeriHub.exe" /S -Wait
+          foreach ($i in 1..60) { if (-not (Test-Path $env:APP)) { break }; Start-Sleep 1 } # it goes on in the background
+          if (Test-Path $env:APP) { throw "still installed" }
+      - name: Logs of a failed check
+        if: failure()
+        run: tail -n 50 "$(cygpath "$TEMP")"/perihub\ desktop*/state/logs/*.log || true

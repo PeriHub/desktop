@@ -54,7 +54,8 @@ PeriHub.exe (Electron)
 2. A small start script in this repo runs the database migration, then mounts the PeriHub app at `/api` and the built
    web interface at `/`. This replaces nginx, and PeriHub itself needs no change for it.
 3. A start screen shows the progress until both answer. The first solver start on a new PC is slow: 40 s in the test,
-   of which the simulation took 6 s. The app does it once in the background after installation.
+   of which the simulation took 6 s. The job API's
+   license check starts the solver once in the background, so the first simulation is usually past that.
 4. When the window closes while a simulation runs, the app asks: keep running in the tray, or stop it. On exit it
    ends every process it started, including all MPI ranks (Windows job object), also after a crash.
 
@@ -113,7 +114,8 @@ it. The first releases can go without; companies need it.
 
 ### Versions
 
-`versions.json` names one PeriHub and one PeriLab release. CI builds from exactly those. A scheduled job opens a pull
+`versions.json` names one PeriHub and one PeriLab release. CI builds from exactly those. Until both have a release that
+works here, it names commits and a PeriLab test build. A scheduled job opens a pull
 request when either has a new release, and the tests below decide whether it can be merged.
 
 ## Changes in the other repos
