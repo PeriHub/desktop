@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { startServers } = require('./servers');
-const { offerUpdate } = require('./update');
+const { createUpdater } = require('./update');
 
 // Python, PeriHub, PeriLab and the start script: next to the app when installed, in parts/ for development.
 const parts = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'parts');
@@ -17,6 +17,7 @@ let servers = null;
 let window = null;
 let tray = null;
 let dataFolder = null;
+let checkForUpdates = null;
 let closeConfirmed = false;
 
 function readSettings() {
@@ -135,6 +136,10 @@ ipcMain.handle('change-data-folder', async (event) => {
   quit();
 });
 
+ipcMain.handle('version', (event) => (trusted(event) ? app.getVersion() : null));
+
+ipcMain.handle('check-for-updates', (event) => (trusted(event) ? checkForUpdates?.({ asked: true }) : null));
+
 function quit() {
   closeConfirmed = true;
   app.quit();
@@ -228,12 +233,13 @@ async function start() {
   if (!(await servers.perihubReady())) return;
   await window.loadURL(`${servers.url}/perihub`);
   saveSettings({ startSeconds: (Date.now() - started) / 1000 }); // for the progress of the next start
-  offerUpdate({
+  checkForUpdates = createUpdater({
     window,
     log: path.join(state, 'logs', 'update.log'),
     askAboutJobs,
     quit: () => (closeConfirmed = true)
   });
+  checkForUpdates();
 }
 
 if (app.requestSingleInstanceLock()) {

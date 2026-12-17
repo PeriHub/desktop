@@ -21,10 +21,10 @@ const installedVersion = () =>
   powershell(`(Get-Item '${executablePath}' -ErrorAction SilentlyContinue).VersionInfo.ProductVersion`).trim();
 
 let sent = 0;
+let offered = folders; // the last folder's latest.yml is the one that counts
 const server = http.createServer((request, response) => {
   const name = path.basename(new URL(request.url, 'http://x').pathname);
-  // Only the newer latest.yml; the installers and their block maps have different names.
-  const file = [...folders]
+  const file = [...offered]
     .reverse()
     .map((folder) => path.join(folder, name))
     .find((f) => fs.existsSync(f));
@@ -43,6 +43,17 @@ const server = http.createServer((request, response) => {
     .pipe(response);
 });
 
+const questions = () => {
+  const file = path.join(state, 'questions.txt');
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n') : [];
+};
+
+async function until(count) {
+  for (const end = Date.now() + 60_000; questions().length < count; await sleep(200)) {
+    assert(Date.now() < end, `question ${count} is missing: ${questions()}`);
+  }
+}
+
 async function main() {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const source = path.join(path.dirname(executablePath), 'resources', 'app-update.yml');
@@ -56,23 +67,39 @@ async function main() {
   const start = Date.now();
   const app = await _electron.launch({ executablePath, args: [`--user-data-dir=${state}`] });
   const closed = new Promise((resolve) => app.process().once('exit', resolve));
-  await app.firstWindow();
+  const page = await app.firstWindow();
   await app.evaluate(
     ({ dialog }, log) => {
       const { appendFileSync } = process.getBuiltinModule('node:fs');
+      const answers = [1, 0, 0, 0]; // Later, OK, Download, Restart now
       dialog.showMessageBox = async (_, { message }) => {
         appendFileSync(log, `${message}\n`);
-        return { response: 0 }; // Download, Restart now
+        return { response: answers.shift() };
       };
     },
     path.join(state, 'questions.txt')
   );
+  await page.waitForURL('**/perihub', { timeout: 240_000 });
+  await page.getByRole('button', { name: 'Skip tour' }).click();
+  await until(1);
+  // The settings' button, first with the installed version as the newest one.
+  await page.getByRole('button', { name: 'Open user settings' }).click();
+  const button = page.getByRole('button', { name: 'Check for updates' });
+  offered = folders.slice(0, 1);
+  await button.click();
+  await until(2);
+  offered = folders;
+  await button.click();
   await closed;
   for (const end = Date.now() + 600_000; !installedVersion().startsWith('99.0.0'); await sleep(2000)) {
     assert(Date.now() < end, `still ${installedVersion() || 'no app'}`);
   }
-  const questions = fs.readFileSync(path.join(state, 'questions.txt'), 'utf8').trim().split('\n');
-  assert.deepEqual(questions, ['PeriHub 99.0.0 is available.', 'PeriHub 99.0.0 is ready.']);
+  assert.deepEqual(questions(), [
+    'PeriHub 99.0.0 is available.',
+    'PeriHub is up to date.',
+    'PeriHub 99.0.0 is available.',
+    'PeriHub 99.0.0 is ready.'
+  ]);
   const servers = () =>
     powershell("(Get-CimInstance Win32_Process | Where-Object CommandLine -match 'serve.py').Count");
   for (const end = Date.now() + 300_000; Number(servers()) < 2; await sleep(2000)) {

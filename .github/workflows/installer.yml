@@ -1,10 +1,10 @@
 # Builds the Windows installer from the versions in versions.json, installs it, runs the end-to-end check with it and
-# updates it. A tag v<version> then makes a draft release, which the apps see once it is published.
+# updates it. A tag v<version> then makes a draft release, see the README.
 name: Installer
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -21,9 +21,9 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - name: The tag has to match package.json
+      - name: Check the release
         if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
+        run: .github/check_release.sh "$GITHUB_REF_NAME"
       - id: versions
         run: for key in perihub perilab perilabBuild; do echo "$key=$(jq -r .$key versions.json)" >> "$GITHUB_OUTPUT"; done
       - uses: actions/checkout@v7
@@ -54,10 +54,19 @@ jobs:
           rm parts/python/Lib/EXTERNALLY-MANAGED # own models install their packages with pip
           uv pip install --python parts/python/python.exe -r sources/perihub/backend/requirements.txt python-multipart
       - name: Solver
-        # ponytail: a test build's artifact, gone on 2026-12-30; use PeriLab's release download once 3.1.1 is out
-        run: gh run download ${{ steps.versions.outputs.perilabBuild }} --repo PeriHub/PeriLab.jl --name PeriLab-windows --dir parts/solver
+        # The download of a released PeriLab, or for a commit the artifact of a test build (perilabBuild), kept for days only
+        run: |
+          case "$PERILAB" in
+            v*) gh release download "$PERILAB" --repo PeriHub/PeriLab.jl --pattern PeriLab.zip
+                7z x PeriLab.zip -osolver-download > /dev/null
+                mv solver-download/build parts/solver ;;
+            *) gh run download "$BUILD" --repo PeriHub/PeriLab.jl --name PeriLab-windows --dir parts/solver ;;
+          esac
+          test -f parts/solver/bin/PeriLab.exe
         env:
           GH_TOKEN: ${{ github.token }}
+          PERILAB: ${{ steps.versions.outputs.perilab }}
+          BUILD: ${{ steps.versions.outputs.perilabBuild }}
       - name: Installer
         run: |
           npm ci
@@ -104,10 +113,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
           name: PeriHub-Setup
-      - run: gh release create "$GITHUB_REF_NAME" --draft --title "PeriHub Desktop ${GITHUB_REF_NAME#v}" PeriHub-Setup-* latest.yml
+          path: files
+      - run: |
+          .github/check_release.sh "$GITHUB_REF_NAME" > notes.md
+          title="PeriHub Desktop ${GITHUB_REF_NAME#v} (PeriHub $(jq -r .perihub versions.json), PeriLab $(jq -r .perilab versions.json))"
+          case "$GITHUB_REF_NAME" in *-*) beta=--prerelease ;; esac # only beta versions of the app look at these
+          gh release create "$GITHUB_REF_NAME" --draft $beta --title "$title" --notes-file notes.md files/*
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
