@@ -10,6 +10,8 @@ extraResources: # what main.js calls parts
   - from: server
     to: server
   - LICENSE.md
+  - THIRD_PARTY.md
+  - licenses
 detectUpdateChannel: false # latest.yml for beta versions, too; the updater goes by the release's tag
 publish: # where the app looks for updates
   provider: github

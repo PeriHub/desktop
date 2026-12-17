@@ -13,4 +13,5 @@ With PeriHub 4.0.0 and PeriLab 3.1.1.
 - Settings for the data folder, the cores of a simulation, the license and an external PeriLab
 - Simulations can go on in the background while the window is closed
 - Updates: offered at the start and in the settings, only the changed parts are downloaded
+- `THIRD_PARTY.md`: licenses and source code of all included software
 - Loading screen with a PeriLab simulation: cracks grow around PeriHub's logo
