@@ -197,7 +197,7 @@ async function start() {
     height: 950,
     title: 'PeriHub',
     autoHideMenuBar: true,
-    backgroundColor: '#00658b',
+    backgroundColor: '#0b3a4a' /* as start.html */,
     webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
   window.on('close', (event) => {
@@ -205,11 +205,12 @@ async function start() {
     event.preventDefault();
     closeWindow();
   });
-  window.loadFile(path.join(__dirname, 'start.html'));
+  const { port, startSeconds = 0 } = readSettings();
+  window.loadFile(path.join(__dirname, 'start.html'), { query: { seconds: String(startSeconds) } });
 
   dataFolder = findDataFolder();
   if (!dataFolder) return quit();
-  const { port } = readSettings();
+  const started = Date.now();
   servers = await startServers({
     parts,
     state,
@@ -221,8 +222,12 @@ async function start() {
   });
   // The window's own data (theme, open model) belongs to the address, so use the same port next time.
   if (port !== servers.port) saveSettings({ port: servers.port });
-  if (!(await servers.ready())) return;
+  if (!(await servers.perilabReady())) return;
+  const nextText = "document.querySelector('p').textContent = 'Starting PeriHub'";
+  window.webContents.executeJavaScript(nextText).catch(() => {}); // the window may be closed by now
+  if (!(await servers.perihubReady())) return;
   await window.loadURL(`${servers.url}/perihub`);
+  saveSettings({ startSeconds: (Date.now() - started) / 1000 }); // for the progress of the next start
   offerUpdate({
     window,
     log: path.join(state, 'logs', 'update.log'),

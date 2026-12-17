@@ -133,10 +133,9 @@ async function startServers({ parts, state, data, port, secret, onStop }) {
     port: web,
     url: `http://127.0.0.1:${web}`,
     token: () => sessionToken(secret),
-    /** Resolves to true once both servers answer, to false if one of them ended. */
-    ready: async () =>
-      (await answers(servers[0], `http://127.0.0.1:${jobs}/health`, jobHeaders)) &&
-      (await answers(servers[1], `http://127.0.0.1:${web}/api/health`)),
+    /** Resolve to true once the server answers, to false if it ended. */
+    perilabReady: () => answers(servers[0], `http://127.0.0.1:${jobs}/health`, jobHeaders),
+    perihubReady: () => answers(servers[1], `http://127.0.0.1:${web}/api/health`),
     /** Number of simulations that wait or run. */
     async activeJobs() {
       const response = await fetch(`http://127.0.0.1:${jobs}/jobs`, {

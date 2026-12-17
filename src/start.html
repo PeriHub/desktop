@@ -2,40 +2,65 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'"
+    />
     <title>PeriHub</title>
     <style>
       body {
         display: grid;
-        place-content: center;
-        justify-items: center;
-        gap: 1rem;
+        grid-template-rows: 1fr auto;
         height: 100vh;
         margin: 0;
-        background: #00658b;
+        overflow: hidden;
+        background: #0b3a4a;
         color: white;
-        font:
-          1rem 'Segoe UI',
-          system-ui,
-          sans-serif;
+        font-family: 'Segoe UI', system-ui, sans-serif;
       }
-      h1 {
-        margin: 0;
-        font-size: 2.25rem;
-        font-weight: 400;
+      canvas {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+      }
+      footer {
+        padding-bottom: 1.4rem;
+        background: #072833;
+        text-align: center;
+      }
+      progress {
+        display: block;
+        width: 100%;
+        height: 5px;
+        margin-bottom: 1.2rem;
+        appearance: none;
+      }
+      progress::-webkit-progress-bar {
+        background: #23647a;
+      }
+      progress::-webkit-progress-value {
+        background: #fce674;
       }
       p {
         margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.3;
       }
-      progress {
-        width: 16rem;
-        accent-color: white;
+      small {
+        color: #cfe3ea;
+        font-size: 1.05rem;
       }
     </style>
   </head>
   <body>
-    <h1>PeriHub</h1>
-    <progress aria-label="Starting"></progress>
-    <p>Starting. The first start on a PC can take a minute.</p>
+    <canvas role="img" aria-label="PeriHub logo in a plate with growing cracks"></canvas>
+    <footer>
+      <progress max="250" value="0" aria-label="Starting"></progress>
+      <p role="status">Starting PeriLab</p>
+      <small hidden>The first start on a PC can take a minute.</small>
+    </footer>
+    <script src="crack-data.js"></script>
+    <script src="start.js"></script>
   </body>
 </html>

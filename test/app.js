@@ -64,6 +64,7 @@ async function launch(firstStart) {
   env.LICENSE_SERVER_URL = `http://127.0.0.1:${licenseServer.address().port}`;
   const app = await _electron.launch({ executablePath, args, env });
   const page = await app.firstWindow();
+  await page.waitForFunction('drawn >= 0'); // the loading screen's cracks
   await page.waitForURL('**/perihub', { timeout: 240_000 });
   await page.getByRole('button', { name: 'Open user settings' }).waitFor();
   // PeriHub's tour opens on the first start only.
