@@ -25,6 +25,9 @@ Both need a `parts/` folder (copies or links), which the installer will bring al
 
 The installer is built by GitHub ([installer.yml](.github/workflows/installer.yml)) from the versions in `versions.json`.
 
+To release, raise `version` in `package.json` and push the tag `v<version>`. GitHub then makes a draft release. Installed
+apps offer the new version once the draft is published.
+
 ## License
 
 Sustainable Use License, as PeriHub: see [LICENSE.md](LICENSE.md).

@@ -2,6 +2,7 @@ appId: com.github.perihub.desktop
 productName: PeriHub
 files:
   - src
+  - build/icon.ico # for the tray
   - package.json
 extraResources: # what main.js calls parts
   - from: parts
@@ -9,6 +10,10 @@ extraResources: # what main.js calls parts
   - from: server
     to: server
   - LICENSE.md
+publish: # where the app looks for updates
+  provider: github
+  owner: PeriHub
+  repo: desktop
 win:
   target: nsis
   icon: build/icon.ico

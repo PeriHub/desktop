@@ -5,6 +5,7 @@ const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const net = require('node:net');
+const os = require('node:os');
 const path = require('node:path');
 
 const windows = process.platform === 'win32';
@@ -22,10 +23,10 @@ function freePort(wanted = 0) {
   });
 }
 
-/** PeriHub's session token for the one local account: it and serve.py's ACCOUNT have to match. */
+/** A session of PeriHub's one local account for 30 days: `sub` and serve.py's ACCOUNT have to match. */
 function sessionToken(secret) {
   const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const text = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'desktop' })}`;
+  const text = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'desktop', exp: Math.floor(Date.now() / 1000) + 30 * 86400 })}`;
   return `${text}.${crypto.createHmac('sha256', secret).update(text).digest('base64url')}`;
 }
 
@@ -43,11 +44,11 @@ function findMpiexec(solver) {
  * @param state  folder for the database, logs and caches
  * @param data   folder for models and results
  * @param port   preferred port of the web interface
+ * @param secret PeriHub's SESSION_SECRET: signs sessions and encrypts the license, so it has to stay the same
  * @param onStop called with a server's name and log file if it ends without stop()
  */
-async function startServers({ parts, state, data, port, onStop }) {
+async function startServers({ parts, state, data, port, secret, onStop }) {
   const [web, jobs] = [await freePort(port), await freePort()];
-  const secret = crypto.randomBytes(32).toString('base64url');
   const jobToken = crypto.randomBytes(32).toString('base64url');
   const simulations = path.join(data, 'simulations');
   const ownModels = path.join(data, 'own_models');
@@ -69,6 +70,8 @@ async function startServers({ parts, state, data, port, onStop }) {
     LOCAL_PERILAB_API_URL: `http://127.0.0.1:${jobs}`,
     LOCAL_PERILAB_API_TOKEN: jobToken,
     PERILAB_API_TOKEN: jobToken,
+    // The default of the setting in PeriHub: one core stays free, so the PC can still be used.
+    MAX_CORES_PER_JOB: String(Math.max(1, os.availableParallelism() - 1)),
     PERILAB_BIN: path.join(solver, 'bin', exe('PeriLab')),
     PERILAB_MPI_LAUNCHER: findMpiexec(solver) ?? '',
     PERILAB_JOBS_DIR: simulations,
@@ -129,7 +132,7 @@ async function startServers({ parts, state, data, port, onStop }) {
   return {
     port: web,
     url: `http://127.0.0.1:${web}`,
-    token: sessionToken(secret),
+    token: () => sessionToken(secret),
     /** Resolves to true once both servers answer, to false if one of them ended. */
     ready: async () =>
       (await answers(servers[0], `http://127.0.0.1:${jobs}/health`, jobHeaders)) &&

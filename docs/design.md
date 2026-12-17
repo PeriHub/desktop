@@ -1,6 +1,6 @@
 # PeriHub Desktop: design
 
-Status: approved, 2026-12-16. Steps 1 and 2 of 4 work, see Order of work.
+Status: approved, 2026-12-16; settings changed 2026-12-17. All 4 steps are built, see Order of work.
 
 Marks: **[agreed]** was decided together, **[proposal]** was suggested in this document and approved with it.
 
@@ -65,8 +65,8 @@ PeriHub runs Python from own models, and PeriLab can run Julia from an input dec
 same PC can send requests to local ports, so "only reachable locally" is not enough.
 
 - **PeriHub:** keeps its normal login. The start script creates the one local account, an admin so that own models work,
-  without a password. Signup is closed. At each start Electron makes a new session secret, signs a session for that
-  account and hands it to the window. (Changed while building: the first plan was a random password kept with Windows'
+  without a password. Signup is closed. Electron makes the session secret, signs a session for that account at each start
+  and hands it to the window. (Changed while building: the first plan was a random password kept with Windows'
   encryption, which could get lost.)
 - **PeriLab's job API:** has no protection today. It gets an optional token: when `PERILAB_API_TOKEN` is set, every
   request needs it. PeriHub sends it for the local solver.
@@ -83,17 +83,25 @@ same PC can send requests to local ports, so "only reachable locally" is not eno
 Updates replace only the program folder. Uninstalling keeps models and results. `Documents` is often synced by OneDrive
 in companies; the app warns and suggests another folder, because large results would be uploaded.
 
-### Settings window
+### Settings
 
-- License key and signing secret. Electron passes them to both programs and restarts them after a change.
-- Address of an external PeriLab. PeriHub already has this setting and the server choice next to **Run simulation**.
-- Data folder, and the number of cores a simulation may use (default: physical cores minus one).
+No window of their own: PeriHub's admin settings, which the desktop app shows in the **Settings** dialog. A value saved
+there wins over `.env` or the default until it is reset, on a server as on the desktop. [agreed]
 
-A desktop installation uses two activations of a license (PeriHub and PeriLab each count as one).
+- License key and signing secret. PeriHub checks them with the license server, stores them encrypted in its database and
+  sends them to its own PeriLab with each request, so nothing has to be restarted. An external PeriLab never gets them.
+- Address of an external PeriLab, and the number of cores a simulation may use (default: all logical cores but one).
+- Data folder: the one setting Electron keeps (`settings.json` in `%APPDATA%`), since PeriHub needs it before it starts. A
+  change restarts the app; existing files stay where they are. If the folder can't be used, the app asks for another one.
+
+The encryption uses PeriHub's session secret. Electron keeps it in `settings.json`, encrypted by Windows for this user. If
+it is lost, only the license has to be entered again.
 
 ### Installer and updates
 
-`electron-builder` makes a per-user installer, `electron-updater` gets updates from this repo's GitHub releases.
+`electron-builder` makes a per-user installer, `electron-updater` gets updates from this repo's GitHub releases. The app
+looks once at each start and asks before it downloads and before it restarts. CI lets the installed app update itself to
+a newer test installer. A tag `v<version>` makes a draft release; the apps see it once it is published.
 
 The solver is large, see below. The installer includes it, so it also works on PCs
 without internet access and there is only one download to test. A solver that hasn't changed shouldn't be downloaded
@@ -146,7 +154,7 @@ request when either has a new release, and the tests below decide whether it can
   below such a path needed a fix in PeriHub. Characters outside the Windows code page (Chinese on a German Windows)
   still fail.
 
-PeriHub Desktop therefore needs a PeriLab release after 3.1.0, and a PeriHub release after 4.0.0.
+PeriHub Desktop therefore needs PeriLab 3.1.1 or newer, and a PeriHub release after 4.0.0.
 
 ## Order of work
 

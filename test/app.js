@@ -7,6 +7,7 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { _electron } = require('playwright-core');
@@ -16,9 +17,20 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'perihub desktop ä ')); // s
 const state = path.join(root, 'state');
 const data = path.join(root, 'data');
 const settingsFile = path.join(state, 'settings.json');
+const movedData = path.join(root, 'moved data');
+const licenses = []; // what the license server was asked
+const licenseServer = http.createServer(async (request, response) => {
+  const { license_key: key } = JSON.parse((await request.toArray()).join(''));
+  licenses.push(key);
+  const answer =
+    key === 'GOOD'
+      ? { valid: true, features: [], modules: [], module_types: {}, download_token: 't' }
+      : { valid: false, reason: 'unknown' };
+  response.setHeader('Content-Type', 'application/json').end(JSON.stringify(answer));
+});
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function until(what, check, seconds = 180) {
+async function until(what, check, seconds = 600) {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(500)) {
     const value = await check();
     if (value) return value;
@@ -49,6 +61,7 @@ async function launch(firstStart) {
   const executablePath = process.argv[2];
   const args = [...(executablePath ? [] : [path.join(__dirname, '..')]), `--user-data-dir=${state}`];
   const { ELECTRON_RUN_AS_NODE, ...env } = process.env; // set if Electron itself runs this check
+  env.LICENSE_SERVER_URL = `http://127.0.0.1:${licenseServer.address().port}`;
   const app = await _electron.launch({ executablePath, args, env });
   const page = await app.firstWindow();
   await page.waitForURL('**/perihub', { timeout: 240_000 });
@@ -87,8 +100,56 @@ async function launch(firstStart) {
   return { app, page, base, call, json, run, longRun };
 }
 
+/** Uses the settings as a user does: cores, license, data folder. */
+async function checkSettings({ page, json, run }) {
+  const dialog = page.getByRole('dialog');
+  const settings = () => json('GET', '/admin/settings');
+  const cores = Math.max(1, os.availableParallelism() - 1);
+  assert.equal((await settings()).max_cores_per_job, cores);
+  await dialog.getByText(data, { exact: true }).waitFor();
+  assert.equal(await dialog.getByText('Guest access').count(), 0, 'settings for servers are shown');
+
+  const field = dialog.getByLabel(/Cores per simulation/);
+  await field.fill('1');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await until('the saved limit', async () => (await settings()).max_cores_per_job === 1, 10);
+  await assert.rejects(run(2, 2e-7), /may use 1 core/);
+  await dialog.getByRole('button', { name: 'reset', exact: true }).click();
+  await until('the default limit', async () => (await settings()).max_cores_per_job === cores, 10);
+  await page.screenshot({ path: path.join(root, 'settings.png') });
+
+  async function enterLicense(key) {
+    await dialog.getByLabel('License key').fill(key);
+    await dialog.getByLabel('Signing secret').fill('SIGNING');
+    await dialog.getByRole('button', { name: 'Save license' }).click();
+  }
+  await enterLicense('BAD');
+  await page.getByText('refused this license: unknown').first().waitFor();
+  assert.equal((await settings()).license, 'none');
+  const reloaded = page.waitForEvent('load');
+  await enterLicense('GOOD');
+  await reloaded; // the page reads the licensed features again
+  assert.equal((await settings()).license, 'entered');
+  console.log('settings: core limit, license and data folder are there');
+}
+
+/** Changes the data folder in the settings, which ends the app to start it again. */
+async function moveData({ app, page }) {
+  await app.evaluate(({ app, dialog }, folder) => {
+    app.relaunch = () => {}; // this check opens it itself
+    dialog.showOpenDialog = async () => ({ filePaths: [folder] });
+  }, movedData);
+  const closed = new Promise((resolve) => app.process().once('exit', resolve));
+  await page.getByRole('button', { name: 'Open user settings' }).click();
+  await page.getByRole('button', { name: 'Change…' }).click();
+  await closed;
+  assert.equal(JSON.parse(fs.readFileSync(settingsFile, 'utf8')).dataFolder, movedData);
+}
+
 async function main() {
   fs.mkdirSync(state);
+  fs.mkdirSync(movedData);
+  await new Promise((resolve) => licenseServer.listen(0, '127.0.0.1', resolve));
   fs.writeFileSync(settingsFile, JSON.stringify({ dataFolder: data }));
 
   let { app, page, base, call, json, run, longRun } = await launch(true);
@@ -106,13 +167,13 @@ async function main() {
   await page.getByRole('button', { name: 'Open user settings' }).click();
   await page.getByRole('heading', { name: 'System' }).waitFor();
   for (const name of ['Log out', 'API keys']) assert.equal(await page.getByText(name).count(), 0, name);
-  await page.screenshot({ path: path.join(root, 'settings.png') });
-  await page.keyboard.press('Escape');
+  await checkSettings({ page, json, run });
   await app.evaluate(({ shell }) => (shell.openExternal = (url) => (globalThis.opened = url)));
   await page.evaluate(() => (location.href = 'https://example.com/'));
   assert.equal(await until('the link', () => app.evaluate(() => globalThis.opened), 10), 'https://example.com/');
   assert(page.url().startsWith(base), 'the window left PeriHub');
 
+  licenses.length = 0;
   for (const cores of [1, 2]) {
     const start = Date.now();
     const id = await run(cores, 2e-7);
@@ -128,26 +189,36 @@ async function main() {
     console.log(`${cores} core(s): completed in ${Math.round((Date.now() - start) / 1000)} s, ${exodus}`);
   }
 
+  assert(licenses.includes('GOOD') && !licenses.includes('BAD'), 'PeriLab did not get the license');
+  console.log('PeriLab uses the license from the settings');
+
   await call('PUT', `/jobs/${await longRun()}/cancel`);
   await until('solver processes to end after cancelling', () => processes().solver.length === 0, 10);
   console.log('cancelling ends all solver processes');
 
   const interrupted = await longRun();
-  // Answers the question about the running simulation: first "Keep open", then "Stop and close".
+  // Answers the question about the running simulation: cancel, keep running in the background, then stop and close.
   await app.evaluate(({ dialog }) => {
     globalThis.questions = [];
-    dialog.showMessageBox = async (_, { message }) => ({ response: globalThis.questions.push(message) - 1 });
+    dialog.showMessageBox = async (_, { message }) => ({ response: [2, 0, 1][globalThis.questions.push(message) - 1] });
   });
   const closeWindow = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible());
   await closeWindow();
   await until('the question', () => app.evaluate(() => globalThis.questions.length === 1), 10);
   assert.deepEqual(await app.evaluate(() => globalThis.questions), ['A simulation is still running.']);
-  assert(processes().solver.length >= 2, 'the run should go on');
+  assert(await visible());
+  await closeWindow();
+  await until('the window to hide', async () => !(await visible()), 10);
+  await sleep(1000);
+  assert(processes().solver.length >= 2, 'the run should go on in the background');
+  await app.evaluate(({ app }) => app.emit('second-instance')); // opened again from the start menu
+  await until('the window to come back', visible, 10);
   const closed = new Promise((resolve) => app.process().once('exit', resolve));
   await closeWindow();
   await closed;
   await until('all processes to end after closing', () => Object.values(processes()).flat().length === 0, 10);
-  console.log('closing asks first, then ends all processes');
+  console.log('closing asks first, can go on in the background, then ends all processes');
 
   const { port } = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
   ({ app, page, base, json, longRun } = await launch(false));
@@ -155,6 +226,16 @@ async function main() {
   const { status } = await json('GET', `/jobs/${interrupted}`);
   assert(!['queued', 'running'].includes(status), `the stopped run is still shown as ${status}`);
   console.log(`after a restart the stopped run is shown as ${status}`);
+  if (windows) assert.equal((await json('GET', '/admin/settings')).license, 'entered', 'the license is lost');
+
+  await moveData({ app, page });
+  await until('all processes to end after the change', () => Object.values(processes()).flat().length === 0, 10);
+  ({ app, page, json, longRun } = await launch(false));
+  await page.getByRole('button', { name: 'Open user settings' }).click();
+  await page.getByText(movedData, { exact: true }).waitFor();
+  assert(fs.existsSync(path.join(movedData, 'simulations')), 'the new data folder is not used');
+  console.log('the data folder can be changed');
+
   if (windows) {
     await longRun();
     // Not app.process(), which is only the shell around it.

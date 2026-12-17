@@ -1,10 +1,12 @@
 // PeriHub Desktop: one window around PeriHub, which runs with PeriLab on this PC. See docs/design.md.
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell, Tray } = require('electron');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { startServers } = require('./servers');
+const { offerUpdate } = require('./update');
 
 // Python, PeriHub, PeriLab and the start script: next to the app when installed, in parts/ for development.
 const parts = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'parts');
@@ -13,6 +15,8 @@ const settingsFile = path.join(state, 'settings.json');
 
 let servers = null;
 let window = null;
+let tray = null;
+let dataFolder = null;
 let closeConfirmed = false;
 
 function readSettings() {
@@ -20,6 +24,50 @@ function readSettings() {
     return JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
   } catch {
     return {}; // first start, or unreadable: start with the defaults
+  }
+}
+
+function saveSettings(changes) {
+  fs.writeFileSync(settingsFile, JSON.stringify({ ...readSettings(), ...changes }, null, 2));
+}
+
+/** PeriHub's SESSION_SECRET, kept with Windows' encryption for this user. If it is lost, only the license has to be
+ * entered again. */
+function sessionSecret() {
+  try {
+    return safeStorage.decryptString(Buffer.from(readSettings().secret, 'base64'));
+  } catch {
+    const secret = crypto.randomBytes(32).toString('base64url');
+    if (safeStorage.isEncryptionAvailable()) {
+      saveSettings({ secret: safeStorage.encryptString(secret).toString('base64') });
+    }
+    return secret;
+  }
+}
+
+/** The folder for models and results. Asks for another one while it can't be used (a missing drive, no rights). */
+function findDataFolder() {
+  for (;;) {
+    const folder = readSettings().dataFolder ?? path.join(app.getPath('documents'), 'PeriHub');
+    try {
+      fs.mkdirSync(folder, { recursive: true });
+      fs.rmdirSync(fs.mkdtempSync(path.join(folder, '.check-')));
+      return folder;
+    } catch (error) {
+      const choice = dialog.showMessageBoxSync({
+        type: 'error',
+        title: 'PeriHub',
+        message: "PeriHub can't use its data folder.",
+        detail: `${folder}\n\n${error.message}`,
+        buttons: ['Choose another folder', 'Try again', 'Close'],
+        cancelId: 2
+      });
+      if (choice === 2) return null;
+      if (choice === 0) {
+        const [chosen] = dialog.showOpenDialogSync({ properties: ['openDirectory', 'createDirectory'] }) ?? [];
+        if (chosen) saveSettings({ dataFolder: chosen });
+      }
+    }
   }
 }
 
@@ -66,27 +114,77 @@ app.on('web-contents-created', (_, contents) => {
   });
 });
 
+const trusted = (event) => event.senderFrame === window?.webContents.mainFrame && isPeriHub(event.senderFrame.url);
+
 ipcMain.on('session-token', (event) => {
-  const trusted = event.senderFrame === window?.webContents.mainFrame && isPeriHub(event.senderFrame.url);
-  event.returnValue = trusted ? servers.token : null;
+  event.returnValue = trusted(event) ? servers.token() : null;
 });
 
-async function confirmClose() {
-  const jobs = await servers.activeJobs().catch(() => 0);
-  if (jobs > 0) {
-    const { response } = await dialog.showMessageBox(window, {
-      type: 'warning',
-      title: 'PeriHub',
-      message: jobs === 1 ? 'A simulation is still running.' : `${jobs} simulations are still running.`,
-      detail: 'Closing PeriHub stops it. Results written so far are kept.',
-      buttons: ['Keep open', 'Stop and close'],
-      defaultId: 0,
-      cancelId: 0
-    });
-    if (response === 0) return;
-  }
+ipcMain.handle('data-folder', (event) => (trusted(event) ? dataFolder : null));
+
+ipcMain.handle('change-data-folder', async (event) => {
+  if (!trusted(event)) return;
+  const { filePaths } = await dialog.showOpenDialog(window, {
+    title: 'Folder for models and results',
+    defaultPath: dataFolder,
+    properties: ['openDirectory', 'createDirectory']
+  });
+  if (!filePaths.length || filePaths[0] === dataFolder || (await askAboutJobs()) !== 'stop') return;
+  saveSettings({ dataFolder: filePaths[0] });
+  app.relaunch();
+  quit();
+});
+
+function quit() {
   closeConfirmed = true;
   app.quit();
+}
+
+/** 'stop' (also if nothing runs), 'background' (only offered with `background`) or 'cancel'. */
+async function askAboutJobs({ background = false } = {}) {
+  const jobs = await servers.activeJobs().catch(() => 0);
+  if (jobs === 0) return 'stop';
+  const answers = [...(background ? ['background'] : []), 'stop', 'cancel'];
+  const labels = { background: 'Keep running in the background', stop: 'Stop and close', cancel: 'Cancel' };
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'warning',
+    title: 'PeriHub',
+    message: jobs === 1 ? 'A simulation is still running.' : `${jobs} simulations are still running.`,
+    detail: 'Closing PeriHub stops it. Results written so far are kept.',
+    buttons: answers.map((answer) => labels[answer]),
+    defaultId: 0,
+    cancelId: answers.length - 1
+  });
+  return answers[response];
+}
+
+async function closeWindow() {
+  const answer = await askAboutJobs({ background: true });
+  if (answer === 'stop') quit();
+  if (answer === 'background') hideInTray();
+}
+
+/** Only there while the window is hidden. */
+function hideInTray() {
+  tray ??= new Tray(path.join(__dirname, '..', 'build', 'icon.ico'));
+  tray.setToolTip('PeriHub is running in the background');
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Open PeriHub', click: showWindow },
+      { label: 'Close PeriHub', click: async () => (await askAboutJobs()) === 'stop' && quit() }
+    ])
+  );
+  tray.on('click', showWindow);
+  window.hide();
+}
+
+function showWindow() {
+  tray?.destroy();
+  tray = null;
+  if (!window) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
 }
 
 async function start() {
@@ -105,32 +203,36 @@ async function start() {
   window.on('close', (event) => {
     if (closeConfirmed || !servers) return;
     event.preventDefault();
-    confirmClose();
+    closeWindow();
   });
   window.loadFile(path.join(__dirname, 'start.html'));
 
-  const settings = readSettings();
-  const data = settings.dataFolder ?? path.join(app.getPath('documents'), 'PeriHub');
+  dataFolder = findDataFolder();
+  if (!dataFolder) return quit();
+  const { port } = readSettings();
   servers = await startServers({
     parts,
     state,
-    data,
-    port: settings.port,
+    data: dataFolder,
+    port,
+    secret: sessionSecret(),
     onStop: (name, log) =>
       fail(name === 'perihub' ? 'PeriHub stopped unexpectedly.' : 'PeriLab stopped unexpectedly.', log)
   });
   // The window's own data (theme, open model) belongs to the address, so use the same port next time.
-  if (settings.port !== servers.port) {
-    fs.writeFileSync(settingsFile, JSON.stringify({ ...settings, port: servers.port }, null, 2));
-  }
-  if (await servers.ready()) await window.loadURL(`${servers.url}/perihub`);
+  if (port !== servers.port) saveSettings({ port: servers.port });
+  if (!(await servers.ready())) return;
+  await window.loadURL(`${servers.url}/perihub`);
+  offerUpdate({
+    window,
+    log: path.join(state, 'logs', 'update.log'),
+    askAboutJobs,
+    quit: () => (closeConfirmed = true)
+  });
 }
 
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => {
-    if (window?.isMinimized()) window.restore();
-    window?.focus();
-  });
+  app.on('second-instance', showWindow);
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => servers?.stop());
   app
