@@ -1,4 +1,4 @@
-// PeriHub Desktop: one window around PeriHub, which runs with PeriLab on this PC. See docs/design.md.
+// PeriHub Desktop: one window around PeriHub, which runs with PeriLab on this PC.
 'use strict';
 
 const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell, Tray } = require('electron');

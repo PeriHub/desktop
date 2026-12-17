@@ -3,7 +3,7 @@
 [PeriHub](https://github.com/PeriHub/PeriHub) as a Windows app, with the
 [PeriLab](https://github.com/PeriHub/PeriLab.jl) solver included: no Docker, no server.
 
-Nothing to install yet. See the [design](docs/design.md).
+Nothing to install yet.
 
 ## Development
 
