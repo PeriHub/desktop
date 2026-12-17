@@ -210,8 +210,9 @@ async function start() {
     event.preventDefault();
     closeWindow();
   });
-  const { port, startSeconds = 0 } = readSettings();
-  window.loadFile(path.join(__dirname, 'start.html'), { query: { seconds: String(startSeconds) } });
+  // The slowest of the last starts: one that follows another is many times faster than the first of the day.
+  const { port, startTimes = [] } = readSettings();
+  window.loadFile(path.join(__dirname, 'start.html'), { query: { seconds: String(Math.max(0, ...startTimes)) } });
 
   dataFolder = findDataFolder();
   if (!dataFolder) return quit();
@@ -232,7 +233,7 @@ async function start() {
   window.webContents.executeJavaScript(nextText).catch(() => {}); // the window may be closed by now
   if (!(await servers.perihubReady())) return;
   await window.loadURL(`${servers.url}/perihub`);
-  saveSettings({ startSeconds: (Date.now() - started) / 1000 }); // for the progress of the next start
+  saveSettings({ startTimes: [...startTimes, (Date.now() - started) / 1000].slice(-10) }); // for the next start's progress
   checkForUpdates = createUpdater({
     window,
     log: path.join(state, 'logs', 'update.log'),

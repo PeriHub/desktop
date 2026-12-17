@@ -226,6 +226,8 @@ async function main() {
   assert.equal(new URL(base).port, String(port), 'the address changed');
   const { status } = await json('GET', `/jobs/${interrupted}`);
   assert(!['queued', 'running'].includes(status), `the stopped run is still shown as ${status}`);
+  const { startTimes } = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  assert.equal(startTimes.length, 2, 'the loading screen needs the durations of the last starts');
   console.log(`after a restart the stopped run is shown as ${status}`);
   if (windows) assert.equal((await json('GET', '/admin/settings')).license, 'entered', 'the license is lost');
 

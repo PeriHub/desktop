@@ -5,6 +5,9 @@
 const { app, dialog } = require('electron');
 const fs = require('node:fs');
 
+// GitHub names a version as soon as it has a tag, which is before its files can be downloaded.
+const NOT_PUBLISHED = ['ERR_UPDATER_CHANNEL_FILE_NOT_FOUND', 'ERR_UPDATER_LATEST_VERSION_NOT_FOUND'];
+
 /**
  * Returns the check. With `asked` it also tells when there is nothing to update.
  *
@@ -46,7 +49,10 @@ function createUpdater({ window, log, askAboutJobs, quit }) {
       found = await autoUpdater.checkForUpdates();
     } catch (error) {
       // At the start this is no news: it asks again at the next one.
-      if (asked)
+      if (!asked) return;
+      if (NOT_PUBLISHED.includes(error.code))
+        await show('There is no update yet.', `You have ${current}. A new version may be about to be released.`);
+      else
         await show("PeriHub couldn't look for updates.", `Is this PC online?\n\n${error.message.split('\n')[0]}`);
       return;
     }

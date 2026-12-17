@@ -71,7 +71,7 @@ async function main() {
   await app.evaluate(
     ({ dialog }, log) => {
       const { appendFileSync } = process.getBuiltinModule('node:fs');
-      const answers = [1, 0, 0, 0]; // Later, OK, Download, Restart now
+      const answers = [1, 0, 0, 0, 0]; // Later, OK, OK, Download, Restart now
       dialog.showMessageBox = async (_, { message }) => {
         appendFileSync(log, `${message}\n`);
         return { response: answers.shift() };
@@ -88,6 +88,9 @@ async function main() {
   offered = folders.slice(0, 1);
   await button.click();
   await until(2);
+  offered = []; // tagged, but not published
+  await button.click();
+  await until(3);
   offered = folders;
   await button.click();
   await closed;
@@ -97,6 +100,7 @@ async function main() {
   assert.deepEqual(questions(), [
     'PeriHub 99.0.0 is available.',
     'PeriHub is up to date.',
+    'There is no update yet.',
     'PeriHub 99.0.0 is available.',
     'PeriHub 99.0.0 is ready.'
   ]);

@@ -1,5 +1,5 @@
 // Loading screen: replays a PeriLab simulation (tools/loading_screen.py) in which cracks grow around PeriHub's logo.
-// How far they are follows the duration of the last start, which main.js passes as ?seconds=. It also changes the text.
+// How far they are follows the slowest of the last starts, which main.js passes as ?seconds=. It also changes the text.
 'use strict';
 
 const { width, height, kind, edge, gone } = window.crackData;
@@ -57,9 +57,9 @@ function draw(step, all = drawn < 0) {
   drawn = step;
 }
 
-const lastStart = Number(new URLSearchParams(location.search).get('seconds'));
-document.querySelector('small').hidden = lastStart > 0;
-const expected = (lastStart || 30) * 1000;
+const slowest = Number(new URLSearchParams(location.search).get('seconds'));
+document.querySelector('small').hidden = slowest > 0;
+const expected = (slowest || 30) * 1000;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bar = document.querySelector('progress');
 
@@ -69,13 +69,16 @@ function progress(time) {
   return t < 1 ? 0.9 * t : 1 - 0.1 * Math.exp(1 - t);
 }
 
-function animate() {
-  const step = Math.floor(progress(performance.now()) * STEPS);
+let begin = null; // when the window first shows something, which can be long after the page has loaded
+
+function animate(now) {
+  begin ??= now;
+  const step = Math.floor(progress(now - begin) * STEPS);
   bar.value = step;
   if (!still && step !== drawn) draw(step);
   requestAnimationFrame(animate);
 }
 
 draw(still ? STEPS : 0);
-animate();
+requestAnimationFrame(animate);
 addEventListener('resize', () => draw(drawn, true));
