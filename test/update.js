@@ -16,7 +16,9 @@ const [executablePath, ...folders] = process.argv.slice(2);
 const state = fs.mkdtempSync(path.join(os.tmpdir(), 'perihub desktop update '));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const powershell = (command) => execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' });
-const installedVersion = () => powershell(`(Get-Item '${executablePath}').VersionInfo.ProductVersion`).trim();
+/** Empty while the installer replaces the app. */
+const installedVersion = () =>
+  powershell(`(Get-Item '${executablePath}' -ErrorAction SilentlyContinue).VersionInfo.ProductVersion`).trim();
 
 let sent = 0;
 const server = http.createServer((request, response) => {
@@ -66,12 +68,11 @@ async function main() {
     path.join(state, 'questions.txt')
   );
   await closed;
-  for (const end = Date.now() + 600_000; installedVersion() === before; await sleep(2000)) {
-    assert(Date.now() < end, `still ${before}`);
+  for (const end = Date.now() + 600_000; !installedVersion().startsWith('99.0.0'); await sleep(2000)) {
+    assert(Date.now() < end, `still ${installedVersion() || 'no app'}`);
   }
   const questions = fs.readFileSync(path.join(state, 'questions.txt'), 'utf8').trim().split('\n');
   assert.deepEqual(questions, ['PeriHub 99.0.0 is available.', 'PeriHub 99.0.0 is ready.']);
-  assert.match(installedVersion(), /^99\.0\.0/);
   const servers = () =>
     powershell("(Get-CimInstance Win32_Process | Where-Object CommandLine -match 'serve.py').Count");
   for (const end = Date.now() + 300_000; Number(servers()) < 2; await sleep(2000)) {
