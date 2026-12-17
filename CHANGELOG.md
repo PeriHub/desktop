@@ -3,7 +3,9 @@
 Changes of the app itself. What is new in [PeriHub](https://github.com/PeriHub/PeriHub/blob/main/CHANGELOG.md) and
 [PeriLab](https://github.com/PeriHub/PeriLab.jl/blob/main/CHANGELOG.md) is in their changelogs.
 
-## [Unreleased]
+## [1.0.0-beta.1] - 2026-12-17
+
+With PeriHub 4.0.0 and PeriLab 3.1.1.
 
 ### Added
 
