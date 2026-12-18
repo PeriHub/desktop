@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'"
     />
     <title>PeriHub</title>
     <style>
@@ -22,6 +22,9 @@
         width: 100%;
         height: 100%;
         min-height: 0;
+      }
+      img {
+        position: fixed;
       }
       footer {
         padding-bottom: 1.4rem;
@@ -51,14 +54,25 @@
         color: #cfe3ea;
         font-size: 1.05rem;
       }
+      span {
+        position: fixed;
+        top: 0.6rem;
+        right: 1rem;
+        padding: 0.1rem 0.4rem;
+        background: #0b3a4acc;
+        color: #cfe3ea;
+        font-size: 0.8rem;
+      }
     </style>
   </head>
   <body>
     <canvas role="img" aria-label="PeriHub logo in a plate with growing cracks"></canvas>
+    <img src="logo.svg" alt="" />
     <footer>
       <progress max="250" value="0" aria-label="Starting"></progress>
       <p role="status">Starting PeriLab</p>
       <small hidden>The first start on a PC can take a minute.</small>
+      <span>Peridynamic simulation, computed with PeriLab</span>
     </footer>
     <script src="crack-data.js"></script>
     <script src="start.js"></script>

@@ -4,8 +4,9 @@ PeriHub's logo, which is a tougher material.
     python tools/loading_screen.py model <PeriHubLogo2b.png of PeriHub> <folder>    writes plate.yaml and plate.txt
     PeriLab plate.yaml                                                              in that folder, takes minutes
     python tools/loading_screen.py export <folder>                                  writes src/crack-data.js
+    python tools/loading_screen.py logo <PeriHubLogo2b.png of PeriHub>              writes src/logo.svg
 
-Needs numpy, pillow and netCDF4.
+Needs numpy, pillow, netCDF4 (export) and potracer (logo).
 """
 
 import base64
@@ -168,8 +169,44 @@ def export(folder: Path) -> None:
     target.write_text(f"// Written by tools/loading_screen.py\nwindow.crackData = {json.dumps(data)};\n")
 
 
+def logo(png: str) -> None:
+    """Traces the logo's letters into src/logo.svg; the point is a circle. Same pixels as model() takes."""
+    import potrace
+    from PIL import Image
+
+    image = Image.open(png).convert("RGBA")
+    scale = 4  # traced larger, for smoother edges
+    big = image.resize((image.width * scale, image.height * scale), Image.LANCZOS)
+    red, _, blue, alpha = np.moveaxis(np.asarray(big).astype(int), 2, 0)
+    bright = (red > 128) & (alpha > 128)
+    yellow = bright & (blue < 150) & (red > 200)
+    rows, columns = np.nonzero(yellow)
+    cy, cx, radius = rows.mean(), columns.mean(), np.sqrt(yellow.sum() / np.pi)
+    every_row, every_column = np.mgrid[: big.height, : big.width]
+    letters = bright & (np.hypot(every_row - cy, every_column - cx) > radius + 2 * scale)
+
+    def point(p) -> str:
+        return f"{p.x / scale:.2f},{p.y / scale:.2f}"
+
+    d = []
+    for curve in potrace.Bitmap(~letters).trace(turdsize=4 * scale**2):  # potracer traces the False pixels
+        d.append(f"M{point(curve.start_point)}")
+        for s in curve.segments:
+            d.append(f"L{point(s.c)}L{point(s.end_point)}" if s.is_corner else f"C{point(s.c1)} {point(s.c2)} {point(s.end_point)}")
+        d.append("Z")
+    target = Path(__file__).parents[1] / "src" / "logo.svg"
+    target.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {image.width} {image.height}">\n'
+        f'<!-- Written by tools/loading_screen.py from {Path(png).name} -->\n'
+        f'<path fill="#ffffff" fill-rule="evenodd" d="{"".join(d)}"/>\n'
+        f'<circle fill="#fce674" cx="{cx / scale:.2f}" cy="{cy / scale:.2f}" r="{radius / scale:.2f}"/>\n</svg>\n'
+    )
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "model":
         model(sys.argv[2], Path(sys.argv[3]))
+    elif sys.argv[1] == "logo":
+        logo(sys.argv[2])
     else:
         export(Path(sys.argv[2]))
