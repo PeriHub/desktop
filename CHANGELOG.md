@@ -12,7 +12,7 @@ Changes of the app itself. What is new in [PeriHub](https://github.com/PeriHub/P
 ### Fixed
 
 - Loading screen: the cracks and the progress could be far too fast, e.g. after a quick start
-- Loading screen: with Windows' animation effects off, the cracks were complete from the start; now the logo stays whole
+- Loading screen: with Windows' animation effects off, the cracks were complete from the start; now they grow as well
 - "Check for updates" no longer blames the connection if a new version isn't published yet
 
 ## [1.0.0-beta.1] - 2026-12-17

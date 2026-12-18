@@ -65,7 +65,6 @@ function draw(step, all = drawn < 0) {
 const slowest = Number(new URLSearchParams(location.search).get('seconds'));
 document.querySelector('small').hidden = slowest > 0;
 const expected = (slowest || 30) * 1000;
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bar = document.querySelector('progress');
 
 /** 90 % after the expected time, then slower and slower: it never claims to be ready. */
@@ -80,10 +79,11 @@ function animate(now) {
   begin ??= now;
   const step = Math.floor(progress(now - begin) * STEPS);
   bar.value = step;
-  if (!still && step !== drawn) draw(step);
+  // also with reduced motion (Windows' animation effects off): it grows as slowly as the bar
+  if (step !== drawn) draw(step);
   requestAnimationFrame(animate);
 }
 
-draw(0); // with reduced motion it stays so: only the bar moves
+draw(0);
 requestAnimationFrame(animate);
 addEventListener('resize', () => draw(drawn, true));
