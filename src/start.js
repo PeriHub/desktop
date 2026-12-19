@@ -1,5 +1,5 @@
 // Loading screen: replays a PeriLab simulation (tools/loading_screen.py) in which cracks grow around PeriHub's logo.
-// How far they are follows the slowest of the last starts, which main.js passes as ?seconds=. It also changes the text.
+// How far they are follows the median of the last starts, which main.js passes as ?seconds=. It also changes the text.
 'use strict';
 
 const { width, height, kind, edge, gone } = window.crackData;
@@ -62,9 +62,9 @@ function draw(step, all = drawn < 0) {
   drawn = step;
 }
 
-const slowest = Number(new URLSearchParams(location.search).get('seconds'));
-document.querySelector('small').hidden = slowest > 0;
-const expected = (slowest || 30) * 1000;
+const usual = Number(new URLSearchParams(location.search).get('seconds'));
+document.querySelector('small').hidden = usual > 0;
+const expected = (usual || 30) * 1000;
 const bar = document.querySelector('progress');
 
 /** 90 % after the expected time, then slower and slower: it never claims to be ready. */

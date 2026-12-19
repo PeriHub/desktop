@@ -75,6 +75,7 @@ for folder in (solver / "share/julia/artifacts").iterdir():
     readme = (package / "README.md").read_text()
     recipe = re.search(r"https://github.com/JuliaPackaging/Yggdrasil/blob/\S+?build_tarballs.jl", readme)
     sources = re.findall(r"^\* (?:compressed archive|git repository|file): (\S+)(?: \((?:tag: `[^`]+`, )?revision: `(\w+)`\))?", readme, re.M)
+    sources += [(url, "") for url in re.findall(r"^ - \[(\S+)\]\(\S+\) \(treehash", readme, re.M)]  # BinaryBuilder2
     links = [url.removesuffix(".git") + (f"/{'tree' if 'github.com' in url else '-/tree'}/{commit}" if commit else "") for url, commit in sources]
     links = links or MORE_SOURCES.get(name, [])
     if not links:

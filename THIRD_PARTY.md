@@ -2,14 +2,14 @@
 
 <!-- Written by tools/third_party.py -->
 
-PeriHub Desktop with PeriHub v4.0.0 and PeriLab v3.1.1 contains the software below. Each part
+PeriHub Desktop with PeriHub v4.0.1 and PeriLab v3.1.2 contains the software below. Each part
 keeps its own license. PeriHub and the PeriLab solver are separate programs; PeriHub starts the solver and talks to it over
 HTTP. Paths are those in the app's folder `resources`.
 
 | Part | License | License texts |
 | --- | --- | --- |
 | PeriHub and this app | Sustainable Use License, `ee` folders: PeriHub Enterprise License | `LICENSE.md`, `perihub/` |
-| PeriLab ([source](https://github.com/PeriHub/PeriLab.jl/tree/v3.1.1)) | BSD-3-Clause | `perilab/LICENSE.md` |
+| PeriLab ([source](https://github.com/PeriHub/PeriLab.jl/tree/v3.1.2)) | BSD-3-Clause | `perilab/LICENSE.md` |
 | Libraries of the solver | see below | `solver/share/julia/artifacts/*/share/licenses/` |
 | Julia and its packages in the solver | mostly MIT, see below | `licenses/perilab.txt` |
 | Packages of the web interface | MIT, ISC, BSD, Apache-2.0, OFL-1.1 | `licenses/perihub-web.txt` |
@@ -41,7 +41,7 @@ doesn't work, please open an [issue](https://github.com/PeriHub/desktop/issues).
 | cddlib 0.94.15 | GPL-2.0-or-later | [source](https://github.com/cddlib/cddlib/tree/aff2477f8ab25e826da93c6650731dd1717d6b4a), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/304eff0f5d7f2bdf8952024b37328662f6d2808c/C/cddlib/build_tarballs.jl) |
 | FLTK 1.3.8 | LGPL-2.0 with an exception for static linking | [source](https://www.fltk.org/pub/fltk/1.3.8/fltk-1.3.8-source.tar.gz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/cb088c7858dfb5698d4e0bfb6ab2180c92bbd351/F/FLTK/build_tarballs.jl) |
 | GettextRuntime 0.22.4 | LGPL-2.1-or-later, programs GPL-3.0-or-later | [source](https://ftp.gnu.org/pub/gnu/gettext/gettext-0.22.4.tar.xz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/cb0171387ed629001ee481e4a960245fdce431e4/G/GettextRuntime/build_tarballs.jl) |
-| Glib 2.90.2 | LGPL-2.1-or-later | [source](https://ftp.gnome.org/pub/gnome/sources/glib/2.90/glib-2.90.2.tar.xz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/eb93c2ac9d603707f0209082214c3fe670fa267d/G/Glib/build_tarballs.jl) |
+| Glib 2.90.3 | LGPL-2.1-or-later | [source](https://ftp.gnome.org/pub/gnome/sources/glib/2.90/glib-2.90.3.tar.xz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/ecd7c82c38b42af7387dfe71d485e98d259e938f/G/Glib/build_tarballs.jl) |
 | gmsh 4.15.0 | GPL-2.0-or-later with an exception for METIS, OpenCASCADE and others | [source](https://gmsh.info/src/gmsh-4.15.0-source.tgz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/7afda7322300700bdf1bf47ab6042b835e353056/G/gmsh/build_tarballs.jl) |
 | Libiconv 1.18.1 | LGPL-2.1-or-later, program GPL-3.0-or-later | [source](https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.18.tar.gz) |
 | LinearElasticity 5.0.1 | GPL-3.0 | [source](https://github.com/ISCDtoolbox/LinearElasticity/tree/58ace131fd1af9293ded9f84f2a6447147a8ecdc), [source](https://github.com/ISCDtoolbox/Commons/tree/57f0b0ed46d45a12fa60c42bce2c6fa73c84bc30), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/09e9e529d356fdf4f40e8e63bf2595adba9ba539/L/LinearElasticity/build_tarballs.jl) |
@@ -53,7 +53,7 @@ doesn't work, please open an [issue](https://github.com/PeriHub/desktop/issues).
 | XZ 5.8.5 | 0BSD, some scripts GPL-2.0-or-later | [source](https://github.com/tukaani-project/xz/tree/4ff438ec456af147cd881dc2e168c7d555ef5b51), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/fe80dd21b52c09fdda4616b5158028c5883ccbb9/X/XZ/build_tarballs.jl) |
 | Arpack 3.5.2 | permissive | [source](https://github.com/opencollab/arpack-ng/tree/9233f7f86f063ca6ca3793cb54dec590eb146e10), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/120697e21716fa396e3aef769b9729d575e94890/A/Arpack/Arpack@3.5/build_tarballs.jl) |
 | Blosc 1.21.8 | permissive | [source](https://github.com/Blosc/c-blosc/tree/34c47e36ac3edcb1954d0eab9c38d7efd8816e7c), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/98a875cab559e1a99f07ef9205af5663c2df28f4/B/Blosc/build_tarballs.jl) |
-| Bzip2 1.0.10 | permissive | [source](https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz) |
+| Bzip2 1.0.10 | permissive | [source](https://sourceware.org/git/bzip2) |
 | Dierckx 0.2.0 | permissive | [source](https://github.com/scipy/scipy/releases/download/v1.15.1/scipy-1.15.1.tar.gz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/a9459d72fa23d199bfc1ca23f2969dbdfb8c73a9/D/Dierckx/build_tarballs.jl) |
 | Exodus 9.4.0 | permissive | [source](https://github.com/gsjaardema/seacas/tree/2f0c364b145df6fb8ac5cb29f80a72b24732b7f4), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/99340602914259c2733f4a076f2e26f2c1506815/E/Exodus/build_tarballs.jl) |
 | Expat 2.11.0 | permissive | [source](https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/ff5e6f4ea40d4a06b4824785e77b0ea7becd776b/E/Expat/build_tarballs.jl) |
@@ -62,7 +62,7 @@ doesn't work, please open an [issue](https://github.com/PeriHub/desktop/issues).
 | FreeType2 2.15.0 | permissive | [source](https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/be9c58495dc015c3492633c0ddebb061d0312432/F/FreeType2/build_tarballs.jl) |
 | HDF5 1.14.6 | permissive | [source](https://support.hdfgroup.org/releases/hdf5/v1_14/v1_14_6/downloads/hdf5-1.14.6.tar.gz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/ae13b4863a6969ae7495cf64d83ccadae57e3940/H/HDF5/build_tarballs.jl) |
 | Hwloc 2.14.0 | permissive | [source](https://download.open-mpi.org/release/hwloc/v2.14/hwloc-2.14.0.tar.bz2), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/ec4a4651799f7143f515662fb790ba873931ac9f/H/Hwloc/Hwloc@2.14.0/build_tarballs.jl) |
-| JpegTurbo 3.2.1 | permissive | [source](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/1bca4990b7cba51caa0f106ea88a74f0b677197a/J/JpegTurbo/build_tarballs.jl) |
+| JpegTurbo 3.2.2 | permissive | [source](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz) |
 | libaec 1.1.8 | permissive | [source](https://gitlab.dkrz.de/k202009/libaec/-/tree/f495d5328a6bc17f93356c4784ef0065f3c4806e), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/2c42e448130296eda32331644f1221c6feecec53/L/libaec/build_tarballs.jl) |
 | Libffi 3.4.7 | permissive | [source](https://github.com/libffi/libffi/releases/download/v3.4.7/libffi-3.4.7.tar.gz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/15db5a48d1e90a33cb79fc52f9c690771d051cc2/L/Libffi/build_tarballs.jl) |
 | libpng 1.6.59 | permissive | [source](https://sourceforge.net/projects/libpng/files/libpng16/1.6.59/libpng-1.6.59.tar.gz), [build script](https://github.com/JuliaPackaging/Yggdrasil/blob/ecf245d52c0b0d4b869f0f39349644a2776f1273/L/libpng/build_tarballs.jl) |

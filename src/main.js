@@ -210,9 +210,12 @@ async function start() {
     event.preventDefault();
     closeWindow();
   });
-  // The slowest of the last starts: one that follows another is many times faster than the first of the day.
+  // The median of the last starts: they range from 6 s to over 2 min (the first after an installation or a reboot),
+  // and paced on the slowest, a usual start ended at 14 % of the progress.
   const { port, startTimes = [] } = readSettings();
-  window.loadFile(path.join(__dirname, 'start.html'), { query: { seconds: String(Math.max(0, ...startTimes)) } });
+  const sorted = startTimes.toSorted((a, b) => a - b);
+  const median = sorted.length ? (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2 : 0;
+  window.loadFile(path.join(__dirname, 'start.html'), { query: { seconds: String(median) } });
 
   dataFolder = findDataFolder();
   if (!dataFolder) return quit();

@@ -3,17 +3,18 @@
 Changes of the app itself. What is new in [PeriHub](https://github.com/PeriHub/PeriHub/blob/main/CHANGELOG.md) and
 [PeriLab](https://github.com/PeriHub/PeriLab.jl/blob/main/CHANGELOG.md) is in their changelogs.
 
-## [Unreleased]
+## [1.0.0-beta.2] - 2026-12-19
+
+With PeriHub 4.0.1 and PeriLab 3.1.2.
 
 ### Changed
 
-- Loading screen: the logo is a sharp vector graphic, and a line says that the cracks are a peridynamic simulation
+- Loading screen: sharp logo and a note that the cracks are a peridynamic simulation
 
 ### Fixed
 
-- Loading screen: the cracks and the progress could be far too fast, e.g. after a quick start
-- Loading screen: with Windows' animation effects off, the cracks were complete from the start; now they grow as well
-- "Check for updates" no longer blames the connection if a new version isn't published yet
+- Loading screen: the cracks and the progress bar follow how long a start takes
+- "Check for updates" says when a new version isn't published yet, instead of blaming the connection
 
 ## [1.0.0-beta.1] - 2026-12-17
 
