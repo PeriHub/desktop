@@ -3,7 +3,8 @@
 [PeriHub](https://github.com/PeriHub/PeriHub) as a Windows app, with the
 [PeriLab](https://github.com/PeriHub/PeriLab.jl) solver included: no Docker, no server.
 
-Nothing to install yet.
+Download `PeriHub-Setup-<version>.exe` from the [latest release](https://github.com/PeriHub/desktop/releases/latest) and
+start it. It needs no admin rights, and the app offers new versions itself.
 
 ## Development
 
@@ -37,7 +38,8 @@ The app has its own version number. It is released after PeriLab and PeriHub, an
 
 1. `versions.json`: the tags of PeriHub and PeriLab, such as `v4.0.0`.
 2. `CHANGELOG.md`: rename "Unreleased" to `[1.2.3] - <date>`, and name the PeriHub and PeriLab versions if they changed.
-3. `tools/third_party.py` (see its first lines) writes the licenses of these versions: `THIRD_PARTY.md` and `licenses/`.
+3. For a new major version of PeriHub or PeriLab: `tools/third_party.py` (see its first lines) writes the licenses,
+   `THIRD_PARTY.md` and `licenses/`.
 4. `npm version 1.2.3 --no-git-tag-version`, commit, push, wait for the workflow.
 5. `git tag v1.2.3` and push the tag. GitHub checks 1 to 4, builds, tests and makes a draft release.
 6. Publish the draft. From then on every installed app offers the version.

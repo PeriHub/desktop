@@ -3,6 +3,11 @@
 Changes of the app itself. What is new in [PeriHub](https://github.com/PeriHub/PeriHub/blob/main/CHANGELOG.md) and
 [PeriLab](https://github.com/PeriHub/PeriLab.jl/blob/main/CHANGELOG.md) is in their changelogs.
 
+## [1.0.0] - 2026-12-30
+
+The first release: PeriHub and the PeriLab solver as one Windows app, installed without admin rights, without Docker or a
+server. With PeriHub 4.0.1 and PeriLab 3.1.3. The app itself is the same as 1.0.0-beta.2.
+
 ## [1.0.0-beta.2] - 2026-12-19
 
 With PeriHub 4.0.1 and PeriLab 3.1.2.
