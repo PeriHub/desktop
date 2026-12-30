@@ -80,7 +80,7 @@ function createUpdater({ window, log, askAboutJobs, quit }) {
     const restart = await ask(`PeriHub ${version} is ready.`, 'It is installed when PeriHub closes.', 'Restart now');
     if (!restart || (await askAboutJobs()) !== 'stop') return;
     quit();
-    autoUpdater.quitAndInstall(true, true); // no installer window, then open PeriHub again
+    autoUpdater.quitAndInstall(); // shows the installer's progress, which then opens PeriHub again
   }
 
   return async function check({ asked = false } = {}) {

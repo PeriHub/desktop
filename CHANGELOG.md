@@ -3,6 +3,12 @@
 Changes of the app itself. What is new in [PeriHub](https://github.com/PeriHub/PeriHub/blob/main/CHANGELOG.md) and
 [PeriLab](https://github.com/PeriHub/PeriLab.jl/blob/main/CHANGELOG.md) is in their changelogs.
 
+## [Unreleased]
+
+### Changed
+
+- Updates: "Restart now" shows the progress of the installation
+
 ## [1.0.0] - 2026-12-30
 
 The first release: PeriHub and the PeriLab solver as one Windows app, installed without admin rights, without Docker or a
